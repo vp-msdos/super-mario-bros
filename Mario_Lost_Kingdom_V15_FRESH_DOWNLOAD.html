@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#142847">
+<meta name="description" content="Super Mario Bros: The Lost Kingdom — a browser platform adventure.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Super Mario Bros: The Lost Kingdom</title>
+<style>
+:root{--navy:#101b35;--panel:#1b3155;--gold:#ffd64f;--line:#8bdcff}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;width:100%;overflow-x:hidden;background:radial-gradient(ellipse at top,#203d68,#091326 75%);color:#fff;font-family:system-ui,Segoe UI,Arial,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{display:flex;justify-content:center;padding:12px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:max(12px,env(safe-area-inset-bottom))}#shell{width:min(1120px,100%);background:#142847;border:3px solid var(--line);border-radius:17px;padding:12px;box-shadow:0 18px 60px #0009}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:2px 4px 10px}h1{margin:0;color:#ffe45c;font-size:clamp(19px,3.2vw,31px);line-height:1.02;text-shadow:3px 3px #9b2b24;letter-spacing:.5px}h1 span{display:block;margin-top:5px;color:white;font-size:.56em;letter-spacing:2px;text-shadow:2px 2px #174b8d}
+#hud{display:flex;gap:6px;flex-wrap:wrap}.pill{background:#07182d;border:1px solid #496b91;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:850;white-space:nowrap}.pill strong{color:#ffe36b}
+#stage{position:relative;overflow:hidden;border:3px solid #d8f4ff;border-radius:12px;background:#70cfff;box-shadow:inset 0 0 0 2px #183b58}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated;touch-action:none;max-width:100%}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#08152dbb,#08152de8);padding:15px;text-align:center}.panel{width:min(570px,96%);max-height:95%;overflow:auto;background:linear-gradient(145deg,#21436c,#142947);border:3px solid #ffd64f;border-radius:16px;padding:clamp(14px,3vw,24px);box-shadow:0 14px 45px #0009}.panel h2{margin:0 0 8px;color:#ffe45c;font-size:clamp(24px,4.6vw,40px);text-shadow:2px 2px #8b2b20}.panel p{line-height:1.45;margin:9px 0;color:#eef6ff}.panel .muted{font-size:12px;color:#c2d8f3}
+button{border:0;border-radius:10px;background:#ffdc55;color:#352400;padding:11px 16px;font-weight:950;font-size:15px;cursor:pointer;box-shadow:0 4px #ad711d;margin:4px;touch-action:manipulation}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.38;cursor:not-allowed;transform:none}.secondary{background:#c6edff;box-shadow:0 4px #588aa7}
+#controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px auto 0;max-width:760px;flex-wrap:wrap;touch-action:none;user-select:none;-webkit-user-select:none}.pad{display:flex;gap:7px}.ctrl{min-width:58px;min-height:50px;font-size:19px;background:#eaf4ff;color:#17304c;box-shadow:0 3px #8397ad;touch-action:none;user-select:none;-webkit-user-select:none}.fireCtrl{background:#ff9950;color:#401500;box-shadow:0 3px #a84a1b}.hint{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 3px 0;color:#cfe4fb;font-size:12px}
+@media(max-width:650px){body{padding:5px;padding-bottom:max(7px,env(safe-area-inset-bottom))}#shell{padding:7px;border-radius:11px}header{align-items:flex-start}.pill{font-size:10px;padding:5px 6px}#controls{gap:6px}.ctrl{min-width:47px;min-height:48px;padding:6px 9px;font-size:16px}.hint{font-size:10px}#controls{justify-content:center}.pad{gap:5px}.ctrl{min-width:clamp(42px,12vw,54px);min-height:48px;padding:6px 8px}.panel{max-height:88vh}}
+@media(orientation:portrait) and (max-width:650px){#stage{margin-top:4px}.hint span:first-child{max-width:100%}}
+</style>
+</head>
+<body>
+<main id="shell">
+<header>
+  <h1>SUPER MARIO BROS.<span>THE LOST KINGDOM</span></h1>
+  <div id="hud">
+    <div class="pill">WORLD <strong id="world">1</strong>/8</div>
+    <div class="pill">SCORE <strong id="score">000000</strong></div>
+    <div class="pill">COINS <strong id="coins">0</strong></div>
+    <div class="pill">LIVES <strong id="lives">3</strong></div>
+    <div class="pill">POWER <strong id="power">NORMAL</strong></div>
+  </div>
+</header>
+<div id="stage">
+  <canvas id="game" width="960" height="540" aria-label="Super Mario platform adventure"></canvas>
+  <div id="overlay"><div class="panel" id="panel">
+    <h2>THE LOST KINGDOM</h2>
+    <p>Help Mario travel through the kingdom, collect power-ups, and face MX Mario in the final castle.</p>
+    <p><b>Move:</b> A / D or ← / → &nbsp; <b>Jump:</b> Space / W / ↑<br><b>Fire:</b> X after collecting the Fire Flower &nbsp; <b>Pause:</b> P</p>
+    <button id="start">▶ START ADVENTURE</button>
+    <button class="secondary" id="worldSelect">WORLD SELECT</button>
+    <p class="muted">Press X or hold the FIRE button after collecting the Fire Flower.</p>
+  </div></div>
+</div>
+<div id="controls">
+  <div class="pad"><button class="ctrl" data-control="left">◀</button><button class="ctrl" data-control="right">▶</button></div>
+  <div class="pad"><button class="ctrl" data-control="jump">⬆ JUMP</button><button class="ctrl fireCtrl" data-control="fire" aria-label="Fire">🔥 FIRE</button></div>
+</div>
+<div class="hint"><span>Touch controls work on phones. Collect a Fire Flower, then hold FIRE to throw fireballs.</span><span><kbd>↓</kbd> Next world after clearing · <kbd>P</kbd> Pause · <kbd>R</kbd> Restart</span></div>
+</main>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id),overlay=$('overlay');
+const W=canvas.width,H=canvas.height,GRAVITY=.62,LEVEL_LENGTH=3600;
+const worlds=[
+ {name:'Mushroom Kingdom',sky:'#70caff',far:'#9ce8ff',hill:'#49b85c',ground:'#9a592d',top:'#4caf45',accent:'#ffe45e',enemy:'Goomba',enemyColor:'#9b5128'},
+ {name:'Underground Tunnel',sky:'#202b4b',far:'#35456c',hill:'#42466c',ground:'#51465b',top:'#88749c',accent:'#b5a5ff',enemy:'Tunnel Bat',enemyColor:'#4b3a6d'},
+ {name:'Beach World',sky:'#67d7ec',far:'#b8f5f0',hill:'#2faaa0',ground:'#d6b767',top:'#f5db85',accent:'#ffef9a',enemy:'Reef Crab',enemyColor:'#d34d48'},
+ {name:'Sky Kingdom',sky:'#8ccaff',far:'#dff5ff',hill:'#a4c6ef',ground:'#8198c8',top:'#d8eaff',accent:'#fff7a3',enemy:'Cloud Wisp',enemyColor:'#eaf8ff'},
+ {name:'Lava Cavern',sky:'#371c37',far:'#78353a',hill:'#7d3033',ground:'#552d29',top:'#f17832',accent:'#ffb13d',enemy:'Lava Turtle',enemyColor:'#b83e24'},
+ {name:'Mushroom Forest',sky:'#639e9a',far:'#b3e4c0',hill:'#286d4b',ground:'#754b35',top:'#62b54a',accent:'#ffdaef',enemy:'Spore Beast',enemyColor:'#9161b8'},
+ {name:'Underground Depths',sky:'#252d43',far:'#48516d',hill:'#46495e',ground:'#47404b',top:'#8b8797',accent:'#82e4ff',enemy:'Stone Guard',enemyColor:'#747c88'},
+ {name:'MX Mario Castle',sky:'#21162e',far:'#493052',hill:'#44283e',ground:'#482a32',top:'#b94b38',accent:'#ffcf54',enemy:'Castle Guard',enemyColor:'#653149'}
+];
+let mode='title',world=0,score=0,coins=0,lives=3,camera=0,frame=0,paused=false,keys={},touch={},solids=[],blocks=[],items=[],enemies=[],shots=[],particles=[],boss=null,checkpoint=80,notice='',noticeTimer=0,unlocked=1,nextWorldAvailable=false;
+try{unlocked=Math.max(1,Math.min(8,Number(localStorage.getItem('lostKingdomUnlocked')||1)));}catch(e){}
+const mario={x:75,y:300,w:38,h:56,vx:0,vy:0,face:1,onGround:false,big:false,fire:false,inv:0,shotCooldown:0,anim:0};
+let levelGround=470;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const overlap=(a,b)=>a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
+const rect=(x,y,w,h)=>({x,y,w,h});
+function setMessage(msg){notice=msg;noticeTimer=100;}
+function setHud(){ $('world').textContent=String(world+1);$('score').textContent=String(score).padStart(6,'0');$('coins').textContent=String(coins);$('lives').textContent=String(lives);$('power').textContent=mario.fire?'FIRE FLOWER':mario.big?'SUPER':'NORMAL'; }
+function platform(x,y,w,h=24,type='brick'){solids.push({x,y,w,h,type});}
+function newEnemy(x,type,groundY,w=34,h=34){enemies.push({x,y:groundY-h,w,h,vx:(Math.random()<.5?-1:1)*1.25,alive:true,type,homeX:x,stun:0});}
+function addItem(type,x,y,extra={}){items.push({type,x,y,baseY:y,w:26,h:type==='flower'?31:25,vx:extra.vx||0,vy:extra.vy||0,emerge:extra.emerge||0,taken:false,rest:0});}
+function buildWorld(n,keepLife=true){
+ nextWorldAvailable=false;world=n;camera=0;levelGround=(n===3?452:470);solids=[];blocks=[];items=[];enemies=[];shots=[];particles=[];boss=null;checkpoint=75;
+ const cfg=worlds[n];
+ platform(0,levelGround,LEVEL_LENGTH+500,100,'ground');
+ // Raised, solid platforms. Side and top collision are handled separately to prevent falling through.
+ const platformRows=n===3?[365,315,350,285,355,310,340,295,360,315,340]:n===1?[365,320,380,300,350,315,370,305,350,320,360]:[375,340,365,305,350,325,380,315,355,330,365];
+ const pxs=[300,560,835,1115,1390,1660,1930,2185,2450,2720,3000];
+ pxs.forEach((x,i)=>platform(x,platformRows[i],145+(i%3)*10,24,'ledge'));
+ // Solid brick and question blocks above reachable platforms.
+ const blockY=levelGround-158;
+ blocks.push({x:390,y:blockY,w:42,h:42,type:'question',contents:'mushroom',used:false});
+ blocks.push({x:900,y:blockY-24,w:42,h:42,type:'question',contents:'flower',used:false});
+ blocks.push({x:1510,y:blockY-8,w:42,h:42,type:'question',contents:'coin',used:false});
+ blocks.push({x:2250,y:blockY-36,w:42,h:42,type:'question',contents:'mushroom',used:false});
+ blocks.push({x:2825,y:blockY-5,w:42,h:42,type:'question',contents:'flower',used:false});
+ // Decorative pipes are also collision platforms.
+ for(let x=680;x<LEVEL_LENGTH-250;x+=1030){solids.push({x,y:levelGround-66,w:70,h:66,type:'pipe'});}
+ // Coins along a path and above ledges.
+ for(let x=205;x<LEVEL_LENGTH-170;x+=170){const y=levelGround-95-(Math.floor(x/170)%3)*32;addItem('coin',x,y);}
+ for(let x of [340,600,875,1160,1430,1710,1980,2245,2510,2785,3060])addItem('coin',x,platformRows[Math.min(10,Math.floor((x-300)/270))]-52);
+ // Guaranteed visible power-up pickups in the first few stages and repeatable question blocks throughout all worlds.
+ addItem('mushroom',n===0?470:520,levelGround-28,{vx:1.25});
+ addItem('flower',n===0?1030:1020,levelGround-34);
+ // Theme-specific roaming characters; MX Mario is reserved for the World 8 boss arena.
+ const enemyPositions=[500,760,1190,1470,1780,2080,2390,2680,2980,3260];
+ // Regular enemies use the current world's own character design. MX Mario is
+ // reserved exclusively for the World 8 castle boss encounter below.
+ enemyPositions.forEach((x,i)=>newEnemy(x,`world${n}`,levelGround,36,34));
+ newEnemy(1320,`world${n}`,levelGround,36,34);
+ // Keep the MX castle arena free of regular enemies so the final boss is clearly visible.
+ if(n===7)enemies=enemies.filter(e=>e.x<LEVEL_LENGTH-850);
+ // World 8's final MX battle. Boss is grounded on the same floor collision plane.
+ if(n===7){boss={type:'mx',x:LEVEL_LENGTH-620,y:levelGround-96,w:72,h:96,hp:16,maxHp:16,vx:-1.25,flash:0,walk:0,groundY:levelGround,dying:0,nextPhase:'win'};}
+ mario.x=75;mario.y=levelGround-mario.h;mario.vx=0;mario.vy=0;mario.onGround=true;mario.inv=0;mario.big=false;mario.fire=false;mario.shotCooldown=0;mario.anim=0;
+ // Starting World 8 with full power keeps the final battle fair if played from the world map.
+ if(n===7){mario.big=true;mario.fire=true;}
+ if(!keepLife)lives=3;
+ setHud();
+}
+function showPanel(title,body,buttons){mode='panel';overlay.style.display='grid';overlay.innerHTML=`<div class="panel"><h2>${title}</h2><p>${body}</p>${buttons}</div>`;}
+function startGame(){score=0;coins=0;lives=3;world=0;paused=false;nextWorldAvailable=false;buildWorld(0);mode='play';overlay.style.display='none';setHud();}
+function showWorldMap(){mode='map';overlay.style.display='grid';let cards=worlds.map((w,i)=>`<button data-world="${i}" ${i+1>unlocked?'disabled':''}>${i+1}. ${w.name}</button>`).join('');overlay.innerHTML=`<div class="panel"><h2>WORLD MAP</h2><p>Choose an unlocked world.</p><div style="display:flex;flex-wrap:wrap;justify-content:center">${cards}</div><button class="secondary" id="mapBack">BACK</button></div>`;overlay.querySelectorAll('[data-world]').forEach(b=>b.addEventListener('click',()=>{coins=0;buildWorld(Number(b.dataset.world));mode='play';overlay.style.display='none';}));$('mapBack').onclick=()=>{overlay.style.display='none';mode='title';};}
+$('start').addEventListener('click',startGame);$('worldSelect').addEventListener('click',showWorldMap);
+function restartWorld(){buildWorld(world);mode='play';paused=false;}
+function burst(x,y,color,count=12){for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*6,vy:-Math.random()*5-1,life:26+Math.random()*10,color,size:3+Math.random()*3});}
+function hurt(){if(mario.inv>0)return;if(mario.big){mario.big=false;mario.fire=false;mario.inv=110;setMessage('POWER DOWN!');}else{lives--;if(lives<=0){setHud();mode='over';showPanel('GAME OVER','The Lost Kingdom needs another hero.',['<button id="retry">TRY AGAIN</button>'].join(''));$('retry').onclick=startGame;}else{mario.x=checkpoint;mario.y=levelGround-mario.h-10;mario.vx=0;mario.vy=0;mario.inv=130;setMessage('TRY AGAIN!');}}setHud();}
+function spawnFromBlock(b){b.used=true;if(b.contents==='coin'){coins++;score+=100;setMessage('COIN!');setHud();burst(b.x+20,b.y,'#ffdf39');return;}if(b.contents==='mushroom'){addItem('mushroom',b.x+8,b.y-30,{vx:1.35,vy:-2.4,emerge:18});setMessage('SUPER MUSHROOM!');}else if(b.contents==='flower'){addItem('flower',b.x+8,b.y-34,{vy:-2.8,emerge:22});setMessage('FIRE FLOWER!');}}
+function movePlayer(){
+ const p=mario,oldX=p.x,oldY=p.y;const left=keys.ArrowLeft||keys.arrowleft||keys.a||touch.left,right=keys.ArrowRight||keys.arrowright||keys.d||touch.right;
+ const dir=(right?1:0)-(left?1:0);p.vx=dir?clamp(p.vx+dir*.72,-5.4,5.4):p.vx*.78;if(Math.abs(p.vx)<.12)p.vx=0;if(dir)p.face=dir;
+ if((keys[' ']||keys.ArrowUp||keys.arrowup||keys.w||touch.jump)&&p.onGround){p.vy=-13.8;p.onGround=false;burst(p.x+p.w/2,p.y+p.h-3,'#ffffff',5);}
+ // Horizontal collision pass: resolve walls and platform sides before vertical movement.
+ p.x+=p.vx;const allSolids=solids.concat(blocks);
+ for(const s of allSolids){if(overlap(p,s)){if(p.vx>0&&oldX+p.w<=s.x+Math.max(0,p.vx)+1)p.x=s.x-p.w;else if(p.vx<0&&oldX>=s.x+s.w-Math.max(0,-p.vx)-1)p.x=s.x+s.w;else if(p.vx>0)p.x=Math.min(p.x,s.x-p.w);else if(p.vx<0)p.x=Math.max(p.x,s.x+s.w);p.vx=0;}}
+ // Vertical collision pass: previous bottom/top crossings make platforms impossible to fall through.
+ const xAfter=p.x;p.vy=Math.min(15,p.vy+GRAVITY);p.y+=p.vy;p.onGround=false;
+ for(const s of allSolids){if(!overlap(p,s))continue;
+   if(p.vy>=0&&oldY+p.h<=s.y+Math.max(2,p.vy+1)){p.y=s.y-p.h;p.vy=0;p.onGround=true;}
+   else if(p.vy<0&&oldY>=s.y+s.h-2){p.y=s.y+s.h;p.vy=0;if(blocks.includes(s)&&!s.used)spawnFromBlock(s);}
+ }
+ p.x=clamp(p.x,0,LEVEL_LENGTH-p.w);
+ if(p.x>checkpoint+480)checkpoint=p.x-90;
+ if(p.inv>0)p.inv--;if(p.shotCooldown>0)p.shotCooldown--;p.anim+=Math.abs(p.vx)*.12;
+ if(p.y>H+100)hurt();
+}
+function moveItems(){
+ const allSolids=solids.concat(blocks.filter(b=>b.used));
+ for(const it of items){if(it.taken)continue;if(it.emerge>0){it.emerge--;it.y-=1.2;continue;}
+   if(it.type==='mushroom'){
+     const oldX=it.x,oldY=it.y;it.x+=it.vx;for(const s of allSolids){if(overlap(it,s)){if(it.vx>0&&oldX+it.w<=s.x+Math.abs(it.vx)+1)it.x=s.x-it.w;else if(it.vx<0&&oldX>=s.x+s.w-Math.abs(it.vx)-1)it.x=s.x+s.w;it.vx*=-1;}}
+     it.vy=Math.min(12,it.vy+GRAVITY);it.y+=it.vy;
+     for(const s of allSolids)if(overlap(it,s)){if(it.vy>=0&&oldY+it.h<=s.y+it.vy+2){it.y=s.y-it.h;it.vy=0;}else if(it.vy<0&&oldY>=s.y+s.h-2){it.y=s.y+s.h;it.vy=0;}}
+   }else if(it.type==='flower'){it.rest++;it.y=it.baseY+Math.sin((frame+it.x)*.06)*3;}
+   if(overlap(mario,it)){it.taken=true;if(it.type==='mushroom'){mario.big=true;mario.inv=65;score+=300;setMessage('SUPER MARIO!');burst(it.x,it.y,'#ff5555');}else if(it.type==='flower'){mario.big=true;mario.fire=true;mario.inv=65;score+=500;setMessage('FIRE FLOWER! FIREBALLS READY — PRESS X');burst(it.x,it.y,'#ff9e31');}else if(it.type==='coin'){coins++;score+=100;burst(it.x,it.y,'#ffe35c');}setHud();}
+ }
+ items=items.filter(it=>!it.taken&&it.x>-100&&it.x<LEVEL_LENGTH+100);
+}
+function shoot(){if(mode!=='play'||!mario.fire||mario.shotCooldown>0)return;const dir=mario.face;shots.push({x:dir>0?mario.x+mario.w-2:mario.x-14,y:mario.y+29,w:16,h:14,vx:dir*9.2,vy:-1.4,life:100,hitIds:new Set()});mario.shotCooldown=15;burst(dir>0?mario.x+mario.w:mario.x,mario.y+34,'#ff8d31',3);}
+function beginBossDefeat(){
+ if(!boss||boss.dying)return;
+ boss.hp=0;boss.dying=60;boss.nextPhase='win';boss.vx=0;
+ setMessage('MX MARIO DEFEATED! THE LOST KINGDOM IS SAVED!');
+}
+function updateShots(){for(const s of shots){s.x+=s.vx;s.y+=s.vy;s.vy+=.22;s.life--;if(s.y+s.h>=levelGround-2){s.y=levelGround-s.h-2;s.vy=-4.1;}if(s.x<camera-100||s.x>camera+W+100)s.life=0;
+   for(const e of enemies){if(!e.alive||s.life<=0)continue;if(overlap(s,e)){e.alive=false;s.life=0;score+=250;burst(e.x+e.w/2,e.y+e.h/2,'#ff9b34');setHud();}}
+   if(boss&&s.life>0&&!boss.dying&&boss.flash<=0&&overlap(s,boss)){
+     boss.hp--;boss.flash=13;s.life=0;burst(s.x,s.y,'#ffac37',14);
+     setMessage('MX HIT! '+boss.hp+' HP LEFT');
+     if(boss.hp<=0)beginBossDefeat();
+   }
+ }
+ shots=shots.filter(s=>s.life>0);}
+function updateEnemies(){for(const e of enemies){if(!e.alive)continue;e.stun=Math.max(0,e.stun-1);const before=e.x;e.x+=e.vx;if(e.x<e.homeX-100||e.x>e.homeX+100)e.vx*=-1;e.y=levelGround-e.h;
+   if(overlap(mario,e)){if(mario.vy>1&&mario.y+mario.h-e.y<22){e.alive=false;mario.vy=-9.5;score+=200;burst(e.x+e.w/2,e.y,'#f4b35e');setHud();}else hurt();}
+ }}
+function updateBoss(){
+ if(!boss)return;
+ if(boss.dying>0){
+   boss.dying--;
+   if(boss.dying===0){
+     boss=null;score+=7000;setHud();completeWorld();
+   }
+   return;
+ }
+ boss.walk++;boss.x+=boss.vx;
+ const minX=LEVEL_LENGTH-720,maxX=LEVEL_LENGTH-330;
+ if(boss.x<minX){boss.x=minX;boss.vx=Math.abs(boss.vx);}
+ if(boss.x>maxX){boss.x=maxX;boss.vx=-Math.abs(boss.vx);}
+ // MX is anchored to the same ground plane as Mario; no hover/bobbing offset.
+ boss.y=boss.groundY-boss.h;
+ if(boss.flash>0)boss.flash--;
+ if(overlap(mario,boss)){
+   if(mario.vy>1&&mario.y+mario.h-boss.y<Math.max(26,boss.h*.16)){
+     boss.hp-=2;mario.vy=-11;boss.flash=15;burst(boss.x+boss.w/2,boss.y,'#ffcc50');
+     setMessage('MX STOMPED! '+Math.max(0,boss.hp)+' HP LEFT');
+     if(boss.hp<=0)beginBossDefeat();
+   }else hurt();
+ }
+}
+function advanceToNextWorld(){if(!nextWorldAvailable||world>=7)return;const target=world+1;nextWorldAvailable=false;buildWorld(target);mode='play';overlay.style.display='none';paused=false;setMessage(`WORLD ${target+1}: ${worlds[target].name}`);}
+function completeWorld(){if(world<7){unlocked=Math.max(unlocked,world+2);try{localStorage.setItem('lostKingdomUnlocked',String(unlocked));}catch(e){}score+=1000;setHud();nextWorldAvailable=true;showPanel('WORLD CLEARED!',`${worlds[world].name} completed! Press the DOWN ARROW on your laptop, or tap NEXT WORLD on your phone to enter ${worlds[world+1].name}.`,'<button id="next">NEXT WORLD ▼</button><button class="secondary" id="map">WORLD MAP</button>');$('next').onclick=advanceToNextWorld;$('map').onclick=()=>{nextWorldAvailable=false;showWorldMap();};}else{nextWorldAvailable=false;score+=3000;setHud();mode='win';showPanel('THE LOST KINGDOM RESTORED!',`Mario defeated MX Mario! MX disappeared and the Lost Kingdom is safe. Final score: ${score}.`,'<button id="again">PLAY AGAIN</button>');$('again').onclick=startGame;}}
+function update(){if(mode!=='play'||paused)return;frame++;movePlayer();moveItems();updateEnemies();updateShots();if(mode!=='play')return;updateBoss();if(mode!=='play')return;camera=clamp(mario.x-W*.36,0,LEVEL_LENGTH-W);if(mario.x>LEVEL_LENGTH-140&&!boss){completeWorld();}for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.life--;}particles=particles.filter(p=>p.life>0);if(noticeTimer>0)noticeTimer--;if(mario.fire&&(keys.x||keys.X||touch.fire))shoot();}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+// A Mario-like sprite with a distinct two-lobed mustache, nose, and separate small mouth.
+function drawMario(x,y,opts={}){
+ const mx=!!opts.mx,scale=opts.scale||1,face=opts.face||1;
+ ctx.save();ctx.translate(x+(face<0?42*scale:0),y);ctx.scale((face<0?-1:1)*scale,scale);
+ const skin=mx?'#fff7f2':'#f4bd91';
+ const shirt=mx?'#171717':'#e42d32';
+ const pants=mx?'#c91f2b':'#1760c4';
+ const moustache=mx?'#34251f':'#51301e';
+ // Shoes
+ rounded(3,48,17,8,3,mx?'#111111':'#63351f');
+ rounded(23,48,17,8,3,mx?'#111111':'#63351f');
+ // Pants / overalls
+ ctx.fillStyle=pants;
+ ctx.fillRect(6,37,30,14);
+ ctx.fillRect(8,46,11,5);
+ ctx.fillRect(24,46,11,5);
+ if(!mx){ctx.fillStyle='#ffd34d';ctx.fillRect(11,38,5,5);ctx.fillRect(27,38,5,5);}
+ // Shirt and sleeves
+ ctx.fillStyle=shirt;
+ ctx.fillRect(5,28,32,16);
+ ctx.fillRect(0,30,8,13);
+ ctx.fillRect(34,30,8,13);
+ // Pale/white exposed hands for MX; classic white gloves for normal Mario
+ rounded(-1,41,10,8,3,mx?'#fff7f2':'#fff1d7');
+ rounded(33,41,10,8,3,mx?'#fff7f2':'#fff1d7');
+ // Neck and head. MX's exposed skin is white across the whole face and ears.
+ rounded(17,27,9,8,3,skin);
+ rounded(7,7,29,35,8,skin);
+ rounded(3,18,6,9,3,skin);
+ rounded(34,18,6,9,3,skin);
+ // Red cap for both characters, with the recognizable M badge.
+ ctx.fillStyle='#df202b';
+ rounded(5,1,34,13,5,'#df202b');
+ ctx.fillRect(2,11,39,5);
+ ctx.fillStyle='#fff';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.fillText('M',22,10);
+ // Eyes: normal white eyes with pupils for Mario; solid black eyes for MX.
+ if(mx){
+   rounded(13,15,7,9,3,'#050505');
+   rounded(25,15,7,9,3,'#050505');
+ }else{
+   rounded(12,14,8,11,3,'#fff');
+   rounded(24,14,8,11,3,'#fff');
+   rounded(16,17,3,6,1,'#171717');
+   rounded(28,17,3,6,1,'#171717');
+ }
+ // Nose sits above the moustache.
+ ctx.fillStyle=mx?'#e9ded7':'#eaa174';
+ ctx.beginPath();ctx.ellipse(22,27,5.5,4.5,0,0,Math.PI*2);ctx.fill();
+ // Two large curled moustache lobes, positioned below the nose and above the mouth.
+ // Their wide silhouette and upward outer curls make them read clearly as facial hair.
+ ctx.fillStyle=moustache;
+ ctx.beginPath();
+ ctx.moveTo(21,30);
+ ctx.bezierCurveTo(17,27,11,27,8,30);
+ ctx.bezierCurveTo(5,33,7,38,12,38);
+ ctx.bezierCurveTo(16,38,19,35,21,33);
+ ctx.bezierCurveTo(22,32,22,31,21,30);
+ ctx.fill();
+ ctx.beginPath();
+ ctx.moveTo(23,30);
+ ctx.bezierCurveTo(27,27,33,27,36,30);
+ ctx.bezierCurveTo(39,33,37,38,32,38);
+ ctx.bezierCurveTo(28,38,25,35,23,33);
+ ctx.bezierCurveTo(22,32,22,31,23,30);
+ ctx.fill();
+ // Small, independent mouth with a clear gap beneath the moustache.
+ ctx.strokeStyle=mx?'#6e443d':'#8c3c36';
+ ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(18,41);ctx.quadraticCurveTo(22,43,26,41);ctx.stroke();
+ ctx.restore();
+}
+function drawEnemy(e){const col=worlds[world].enemyColor;ctx.save();if(e.type==='world2'){rounded(e.x,e.y+9,e.w,e.h-9,9,col);ctx.fillStyle='#fff';rounded(e.x+6,e.y+13,7,8,3,'#fff');rounded(e.x+22,e.y+13,7,8,3,'#fff');ctx.fillStyle='#15111c';ctx.fillRect(e.x+9,e.y+16,3,4);ctx.fillRect(e.x+25,e.y+16,3,4);}
+ else if(e.type==='world3'){rounded(e.x,e.y+10,e.w,e.h-10,11,col);ctx.fillStyle='#27243a';ctx.fillRect(e.x+7,e.y+12,5,5);ctx.fillRect(e.x+24,e.y+12,5,5);ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(e.x+4,e.y+25);ctx.lineTo(e.x-3,e.y+32);ctx.moveTo(e.x+e.w-4,e.y+25);ctx.lineTo(e.x+e.w+3,e.y+32);ctx.stroke();}
+ else{rounded(e.x,e.y+5,e.w,e.h-5,10,col);ctx.fillStyle='#fff';rounded(e.x+7,e.y+12,7,8,3,'#fff');rounded(e.x+23,e.y+12,7,8,3,'#fff');ctx.fillStyle='#241526';ctx.fillRect(e.x+10,e.y+15,3,4);ctx.fillRect(e.x+26,e.y+15,3,4);ctx.fillStyle='#4b2418';ctx.fillRect(e.x+10,e.y+28,18,4);if(world===4){ctx.fillStyle='#f8a33a';ctx.fillRect(e.x+3,e.y+2,e.w-6,6);}}
+ ctx.restore();}
+function drawPlatform(p){const depth=p.type==='ground'?18:10;const cfg=worlds[world];if(p.type==='pipe'){rounded(p.x,p.y,p.w,p.h,5,'#168c3a');rectPipeLip(p.x-7,p.y,p.w+14,13);ctx.fillStyle='#60da65';ctx.fillRect(p.x+12,p.y+17,7,p.h-22);return;}
+ ctx.fillStyle=p.type==='ground'?cfg.ground:p.type==='question'?'#df9827':'#a8673d';ctx.fillRect(p.x,p.y,p.w,p.h);
+ ctx.fillStyle=p.type==='ground'?cfg.top:p.type==='question'?'#ffe36b':'#e5a36d';ctx.fillRect(p.x,p.y,p.w,7);
+ ctx.fillStyle=p.type==='ground'?'#593c31':'#633c2a';ctx.fillRect(p.x,p.y+p.h-depth,p.w,depth);
+ ctx.strokeStyle='#2a1b20';ctx.lineWidth=2;ctx.strokeRect(p.x,p.y,p.w,p.h);
+ for(let xx=p.x+18;xx<p.x+p.w-8;xx+=34){ctx.fillStyle='#ffffff22';ctx.fillRect(xx,p.y+12,12,4);}
+}
+function rectPipeLip(x,y,w,h){ctx.fillStyle='#22bd4a';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#0b5c2d';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);}
+function drawItem(it){if(it.type==='coin'){ctx.fillStyle='#ffdc36';ctx.beginPath();ctx.ellipse(it.x+13,it.y+13,8,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff6a5';ctx.fillRect(it.x+11,it.y+4,3,16);}
+ else if(it.type==='mushroom'){rounded(it.x+1,it.y+9,24,16,7,'#f5e7d1');rounded(it.x,it.y,26,16,9,'#e43b36');ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(it.x+7,it.y+8,4,0,7);ctx.arc(it.x+19,it.y+7,4,0,7);ctx.fill();ctx.fillStyle='#151515';ctx.fillRect(it.x+7,it.y+14,3,4);ctx.fillRect(it.x+17,it.y+14,3,4);}
+ else if(it.type==='flower'){const bob=Math.sin(frame*.12+it.x)*2;ctx.strokeStyle='#268d3c';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(it.x+13,it.y+27+bob);ctx.lineTo(it.x+13,it.y+12+bob);ctx.stroke();ctx.fillStyle='#48bd52';ctx.beginPath();ctx.ellipse(it.x+8,it.y+22+bob,7,3,-.4,0,7);ctx.ellipse(it.x+18,it.y+19+bob,7,3,.4,0,7);ctx.fill();for(let a=0;a<8;a++){let ang=a*Math.PI/4;ctx.fillStyle=a%2?'#ff7a37':'#ffdb3d';ctx.beginPath();ctx.arc(it.x+13+Math.cos(ang)*8,it.y+8+bob+Math.sin(ang)*8,5,0,7);ctx.fill();}ctx.fillStyle='#8b4b23';ctx.beginPath();ctx.arc(it.x+13,it.y+8+bob,4,0,7);ctx.fill();}}
+function drawWorld(){const cfg=worlds[world];ctx.fillStyle=cfg.sky;ctx.fillRect(0,0,W,H);
+ // Parallax mountains/clouds
+ for(let i=0;i<8;i++){const x=((i*190-camera*.22)%1250+1250)%1250-110;ctx.fillStyle=cfg.far;ctx.beginPath();ctx.moveTo(x-45,levelGround);ctx.quadraticCurveTo(x+65,210+(i%3)*35,x+190,levelGround);ctx.fill();if(world!==1&&world!==4&&world!==6){rounded(x+10,100+(i%3)*29,74,25,14,'#ffffff9c');rounded(x+27,85+(i%3)*29,43,32,15,'#ffffffad');}}
+ ctx.save();ctx.translate(-camera,0);
+ for(const s of solids)drawPlatform(s);
+ for(const b of blocks){drawPlatform({...b,type:b.used?'brick':'question'});if(!b.used){ctx.fillStyle='#fff4b2';ctx.font='bold 24px Arial';ctx.textAlign='center';ctx.fillText('?',b.x+b.w/2,b.y+29);}}
+ for(const it of items)if(!it.taken)drawItem(it);
+ for(const e of enemies)if(e.alive)drawEnemy(e);
+ for(const s of shots){ctx.fillStyle='#ff8a29';ctx.beginPath();ctx.arc(s.x+s.w/2,s.y+s.h/2,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffe78a';ctx.beginPath();ctx.arc(s.x+s.w/2-2,s.y+s.h/2-2,3,0,Math.PI*2);ctx.fill();}
+ for(const p of particles){ctx.globalAlpha=clamp(p.life/32,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);}ctx.globalAlpha=1;
+ if(boss){
+   const fade=boss.dying>0?Math.max(0,boss.dying/60):1;
+   ctx.save();ctx.globalAlpha=fade;
+   drawMario(boss.x,boss.y,{mx:true,scale:1.72,face:boss.vx>=0?1:-1,walk:boss.walk});
+   ctx.restore();
+   const barW=132,barH=13,barX=boss.x+boss.w/2-barW/2,barY=boss.y-40;
+   rounded(barX-3,barY-3,barW+6,barH+6,5,'#160e18');
+   rounded(barX,barY,barW,barH,4,'#52202a');
+   if(boss.hp>0){ctx.fillStyle='#df303d';ctx.fillRect(barX+1,barY+1,(barW-2)*Math.max(0,boss.hp/boss.maxHp),barH-2);}
+   ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('MX MARIO  '+Math.max(0,boss.hp)+' HP',boss.x+boss.w/2,barY-8);
+ }
+ if(mario.inv%10<7)drawMario(mario.x,mario.y,{face:mario.face,scale:1});
+ // exit pole / castle entrance
+ ctx.fillStyle='#e9e9e9';ctx.fillRect(LEVEL_LENGTH-115,levelGround-150,8,150);ctx.fillStyle='#42d66a';ctx.beginPath();ctx.moveTo(LEVEL_LENGTH-107,levelGround-145);ctx.lineTo(LEVEL_LENGTH-46,levelGround-125);ctx.lineTo(LEVEL_LENGTH-107,levelGround-105);ctx.fill();
+ // small distant castle on world 8
+ if(world===7){ctx.fillStyle='#351d35';ctx.fillRect(LEVEL_LENGTH-310,levelGround-180,125,180);ctx.fillRect(LEVEL_LENGTH-287,levelGround-218,28,45);ctx.fillRect(LEVEL_LENGTH-230,levelGround-235,30,62);ctx.fillRect(LEVEL_LENGTH-179,levelGround-205,25,32);}
+ ctx.restore();
+ // HUD label on canvas
+ ctx.fillStyle='#091a32d9';ctx.fillRect(12,12,340,38);ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='left';ctx.fillText(cfg.name,24,37);
+ if(noticeTimer>0){ctx.fillStyle='#08172ddd';ctx.fillRect(W/2-210,65,420,38);ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText(notice,W/2,90);}
+ if(paused){ctx.fillStyle='#07152dcc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.fillText('PAUSED',W/2,H/2);}
+}
+function drawTitle(){drawWorld();ctx.fillStyle='#07152de6';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ffe45c';ctx.font='900 49px system-ui';ctx.fillText('SUPER MARIO BROS.',W/2,175);ctx.fillStyle='#fff';ctx.font='900 34px system-ui';ctx.fillText('THE LOST KINGDOM',W/2,224);drawMario(W/2-21,255,{face:1,scale:1.35});ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('PRESS START TO PLAY',W/2,390);ctx.font='15px system-ui';ctx.fillText('MOVE  ← →    JUMP  SPACE    FIRE  X',W/2,425);}
+function draw(){if(mode==='title'){drawTitle();return;}drawWorld();}
+function loop(){update();draw();requestAnimationFrame(loop);}
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','arrowdown'].includes(k))e.preventDefault();if(k==='arrowdown'&&mode==='panel'&&nextWorldAvailable){advanceToNextWorld();return;}keys[k]=true;if(k==='x')shoot();if(k==='p'&&mode==='play')paused=!paused;if(k==='r'&&mode==='play')restartWorld();if(k==='enter'&&(mode==='title'||mode==='over'||mode==='win'))startGame();});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+document.querySelectorAll('[data-control]').forEach(btn=>{const k=btn.dataset.control;btn.addEventListener('contextmenu',e=>e.preventDefault());btn.addEventListener('pointerdown',e=>{e.preventDefault();try{btn.setPointerCapture(e.pointerId);}catch(_){}touch[k]=true;if(k==='fire')shoot();});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,e=>{touch[k]=false;}));});
+// Exposed debug hooks are inert in ordinary play; used for deterministic local checks.
+window.__marioDebug={
+ start:()=>{startGame();return{world,player:{...mario},counts:{solids:solids.length,blocks:blocks.length,items:items.length,enemies:enemies.length}};},
+ getState:()=>({mode,world,player:{...mario},items:items.map(i=>({type:i.type,x:i.x,y:i.y,taken:i.taken})),shots:shots.length,enemies:enemies.map(e=>({type:e.type,alive:e.alive,x:e.x,y:e.y})),boss:boss?{...boss}:null,ground:levelGround}),
+ shoot,grantFire:()=>{mario.fire=true;mario.big=true;setHud();},
+ collectPowerup:(type)=>{const it=items.find(i=>i.type===type&&!i.taken);if(!it)return false;mario.x=it.x;mario.y=it.y-20;moveItems();return{type,fire:mario.fire,big:mario.big,taken:it.taken};},
+ testLanding:()=>{const p=solids.find(s=>s.type==='ledge');mario.x=p.x+20;mario.y=p.y-mario.h-70;mario.vy=0;mario.vx=0;mario.onGround=false;for(let i=0;i<35;i++){frame++;movePlayer();}return{bottom:mario.y+mario.h,platformY:p.y,onGround:mario.onGround};},
+ testQuestionBlock:()=>{const b=blocks.find(s=>s.contents==='flower'&&!s.used);mario.x=b.x+2;mario.y=b.y+b.h+2;mario.vy=-15;mario.onGround=false;movePlayer();return{used:b.used,flowerCount:items.filter(i=>i.type==='flower'&&!i.taken).length};},
+ testFireHitsEnemy:()=>{const e=enemies.find(e=>e.alive);if(!e)return false;const oldCamera=camera;camera=clamp(e.x-W/2,0,LEVEL_LENGTH-W);shots.push({x:e.x+e.w/2-8,y:e.y+10,w:16,h:14,vx:0,vy:0,life:20,hitIds:new Set()});updateShots();camera=oldCamera;return !e.alive;},
+ testFireHitsBoss:()=>{if(!boss)return false;const hp=boss.hp,oldCamera=camera;camera=clamp(boss.x-W/2,0,LEVEL_LENGTH-W);shots.push({x:boss.x+boss.w/2-8,y:boss.y+20,w:16,h:14,vx:0,vy:0,life:20,hitIds:new Set()});updateShots();camera=oldCamera;return boss&&boss.hp===hp-1;},
+ advanceWorld:()=>{buildWorld(Math.min(7,world+1));mode='play';return{world,ground:levelGround,boss:boss?{...boss}:null};},
+ forceMXDefeat:()=>{if(!boss||boss.type!=='mx')return false;beginBossDefeat();return boss.dying===60;},
+ testMXDeathSequence:()=>{if(!boss||boss.type!=='mx')return false;const oldCamera=camera;camera=clamp(boss.x-W/2,0,LEVEL_LENGTH-W);boss.hp=1;boss.flash=0;shots.push({x:boss.x+boss.w/2-8,y:boss.y+30,w:16,h:14,vx:0,vy:0,life:20});updateShots();const fadeStarted=boss&&boss.dying===60;for(let i=0;i<61&&mode==='play';i++)updateBoss();camera=oldCamera;return{fadeStarted,disappeared:boss===null,mode};},
+ testCameraFollow:()=>{mario.x=1500;camera=clamp(mario.x-W*.36,0,LEVEL_LENGTH-W);return{camera,playerScreenX:mario.x-camera,forwardWorldVisible:camera+W>mario.x};},
+ tick:(n=1)=>{for(let i=0;i<n;i++)update();return window.__marioDebug.getState();}
+};
+// Build a valid title-screen frame immediately. Game is started only by the player.
+buildWorld(0);mode='title';setHud();loop();
+})();
+</script>
+</body>
+</html>
